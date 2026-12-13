@@ -2,41 +2,41 @@ from pathlib import Path
 
 import allure
 import pytest
+from playwright.sync_api import Error as PlaywrightError
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 AUTH_STATE = PROJECT_ROOT / "auth" / "user.json"
 
 
-@pytest.fixture(scope="session")
-def browser_context_args(browser_context_args):
-    """Add saved authentication state when it is available."""
-    if not AUTH_STATE.exists():
-        return browser_context_args
+def pytest_addoption(parser):
+    parser.addoption(
+        "--live-sandbox",
+        action="store_true",
+        help="Allow browser tests to access the external Nx sandbox.",
+    )
 
-    return {
-        **browser_context_args,
-        "storage_state": str(AUTH_STATE),
-    }
+
+def pytest_runtest_setup(item):
+    if (
+        "page" in item.fixturenames
+        and not item.get_closest_marker("browser_smoke")
+        and not item.config.getoption("--live-sandbox")
+    ):
+        pytest.skip("External browser tests require --live-sandbox")
 
 
 @pytest.fixture
-def page(request, browser_context_args):
-    """Create either a clean or authenticated Playwright page."""
-    browser = request.getfixturevalue("browser")
-
+def page(request, new_context):
+    """Use pytest-playwright contexts so browser traces include these tests."""
     if request.node.get_closest_marker("no_auth"):
-        context = browser.new_context()
-    else:
-        if not AUTH_STATE.exists():
-            pytest.fail(
-                "Missing auth/user.json. Create a saved session as described in README.md."
-            )
-        context = browser.new_context(**browser_context_args)
+        return new_context().new_page()
 
-    page = context.new_page()
-    yield page
-    context.close()
+    if not AUTH_STATE.exists():
+        pytest.fail(
+            "Missing auth/user.json. Create a saved session as described in README.md."
+        )
+    return new_context(storage_state=str(AUTH_STATE)).new_page()
 
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
@@ -52,8 +52,13 @@ def pytest_runtest_makereport(item, call):
     if page is None:
         return
 
+    try:
+        screenshot = page.screenshot(full_page=True, timeout=3000)
+    except PlaywrightError:
+        return
+
     allure.attach(
-        page.screenshot(full_page=True),
+        screenshot,
         name="screenshot_on_failure",
         attachment_type=allure.attachment_type.PNG,
     )

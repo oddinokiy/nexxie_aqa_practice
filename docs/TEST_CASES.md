@@ -20,8 +20,8 @@ Base URL: `https://dashboard4.nx-sandbox.com`
 | ID | Case | Status | Test File |
 | --- | --- | --- | --- |
 | TC-001 | Logged-in user can access profile page | Automated | `tests/test_authenticated_session.py` |
-| TC-002 | Logged-in user can upload profile photo | Automated | `tests/test_profile_pic.py` |
-| TC-003 | Logged-in user can buy coins | Automated | `tests/test_buy_coins.py` |
+| TC-002 | Logged-in user can upload profile photo | Upload assertion pending | `tests/test_profile_pic.py` |
+| TC-003 | Logged-in user can buy coins | Payment sandbox | `tests/test_buy_coins.py` |
 | TC-004 | New unverified user can delete account | Automated | `tests/test_delete_account.py` |
 | TC-005 | Deleted user cannot sign in | Automated | `tests/test_deleted_account_login.py` |
 | TC-006 | Deleted email can be used for new registration | Automated | `tests/test_deleted_email_registration.py` |
@@ -29,7 +29,7 @@ Base URL: `https://dashboard4.nx-sandbox.com`
 | TC-008 | New registered user can verify email and send message | Manual verification | `tests/test_registration_chat.py` |
 | TC-009 | New verified user can open chat from Browse page | Manual verification | `tests/test_registration_open_chat.py` |
 | TC-010 | Empty chat message cannot be sent | Manual verification | `tests/test_empty_message.py` |
-| TC-011 | Logged-in user can update profile information | Automated | `tests/test_user_info.py` |
+| TC-011 | Logged-in user can update profile information | Persistence assertion pending | `tests/test_user_info.py` |
 | TC-012 | Logged-in user can purchase incognito subscription | Payment sandbox | `tests/test_subscription.py` |
 
 ---
@@ -39,7 +39,7 @@ Base URL: `https://dashboard4.nx-sandbox.com`
 When a new task is completed, add it as the next case number:
 
 ```text
-TC-012 - Case Name
+TC-013 - Case Name
 ```
 
 Use the same structure:
@@ -97,42 +97,14 @@ Automation notes:
 
 ## TC-002 - Logged-In User Can Upload Profile Photo
 
-Priority: Medium
+Test file: `tests/test_profile_pic.py`
 
-Type: E2E automated test
+The test opens the profile with a saved session, selects the checked-in
+`tests/files/cat.png` image and clicks **Upload Photo**. The expected
+result is a visible confirmation and a new photo that persists after reload.
 
-Status: Automated
-
-Test file:
-
-```bash
-tests/test_profile_pic.py
-```
-
-Preconditions:
-
-- User already has a valid account.
-- Logged-in browser session is saved in `auth/user.json`.
-
-Steps:
-
-1. Open `https://dashboard4.nx-sandbox.com/#/session/search`.
-2. Click `Settings`.
-3. Click `Account`.
-4. Create a temporary PNG image file.
-5. Upload the image through the file input.
-6. Check that the page shows a success result.
-
-Expected result:
-
-- Profile photo upload is accepted by the application.
-- User sees a visible success or saved state after upload.
-
-Automation notes:
-
-- The test creates a small PNG file during runtime.
-- The upload uses `input[type='file']`.
-- The final assertion checks a visible UI result, not only file selection.
+The current script pauses after clicking Upload Photo. A post-upload
+assertion is still needed to verify the expected result automatically.
 
 ---
 
@@ -493,7 +465,7 @@ Priority: Medium
 
 Type: E2E automated test
 
-Status: Automated
+Status: Automated steps with a persistence assertion pending
 
 Test file:
 
@@ -527,6 +499,7 @@ Automation notes:
 
 - The test uses scoped locators for Save buttons to avoid strict mode conflicts.
 - The test covers several profile edit sections in one logged-in flow.
+- A follow-up check after reloading the profile is still needed to verify that changes persisted.
 
 ---
 

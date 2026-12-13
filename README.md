@@ -39,41 +39,33 @@ Detailed scenarios and expected results are documented in [docs/TEST_CASES.md](d
 └── requirements.txt
 ```
 
-## Run locally
+## Run the same checks as CI
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m playwright install --with-deps chromium
-pytest --collect-only -q
+pytest -o addopts= --collect-only -q
+python -m playwright install chromium
+pytest tests/test_data_factory_unit.py tests/test_browser_smoke.py \
+  --tracing=retain-on-failure --alluredir=allure-results
 ```
 
-Tests marked `manual_verification` pause for email confirmation. Tests marked `payment` use sandbox card data. Both groups are excluded from the default run. To run the remaining automated scenarios:
+Collection lists 12 sandbox scenarios, two browser smoke checks, and two unit tests. The smoke checks launch Chromium against intercepted fixture pages and exercise navigation and clean browser contexts. They run without live sandbox access or credentials. GitHub Actions uploads Allure results and retains Playwright traces from failed smoke tests.
+
+## Run a browser scenario
+
+Use an authorized sandbox test account. Install Chromium and save a session locally before running the profile navigation scenario:
 
 ```bash
-pytest -m "not manual_verification and not payment" --alluredir=allure-results
-```
-
-## Authenticated scenarios
-
-Authenticated tests use Playwright storage state from `auth/user.json`. Create it locally:
-
-```bash
+python -m playwright install chromium
 playwright codegen --save-storage=auth/user.json https://dashboard4.nx-sandbox.com
+pytest --live-sandbox tests/test_authenticated_session.py --alluredir=allure-results
 ```
 
-The file can contain cookies and session data, so it is excluded from Git. CI reads the state from the `AUTH_USER_JSON` repository secret. Existing-user credentials are read from `NX_TEST_USERNAME` and `NX_TEST_PASSWORD`; they are never stored in the repository.
+Sign in in the browser opened by codegen and close it to save the session. Refresh the session if it expires. Keep `auth/user.json` local because it contains session data. The sign-in and messaging scenario separately reads `NX_TEST_USERNAME` and `NX_TEST_PASSWORD` from the environment.
 
-## CI
-
-Every push and pull request installs the pinned dependencies, verifies that the complete Pytest suite can be collected, runs stable unit checks, and uploads Allure results as a workflow artifact. The browser scenarios exercise a live external sandbox and require current test accounts, authentication state, and application data, so they are intentionally not presented as deterministic CI checks.
-
-Run the live scenarios locally after creating `auth/user.json` and supplying the environment variables documented above:
-
-```bash
-pytest -m "not manual_verification and not payment"
-```
+External scenarios require the explicit `--live-sandbox` flag. Pytest excludes three `manual_verification` scenarios and two `payment` scenarios by default. The other browser scenarios include registration, account deletion, profile updates, and message sending. Run individual files with dedicated sandbox data. Failure screenshots are attached to Allure for browser test failures during execution.
 
 ## Author
 
